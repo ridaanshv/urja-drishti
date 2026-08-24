@@ -1,0 +1,8 @@
+{
+  "name": "urja-drishti",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

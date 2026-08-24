@@ -1,0 +1,63 @@
+name: Urja-Drishti CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test-backend:
+    name: Backend Unit Tests & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Jest Test Suite
+        run: npx jest --config apps/backend/jest.config.js
+
+      - name: Type Check Backend
+        run: npx tsc --noEmit --project apps/backend/tsconfig.json
+
+  test-simulator:
+    name: Python Simulator Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: |
+          cd simulator
+          pip install -r requirements.txt
+
+      - name: Verify Simulator DSP & Codec
+        run: |
+          cd simulator
+          python -c "
+          import simulate_node as sim
+          w, dt, fault, conf = sim.synthesize_vibration_waveform('looseness')
+          h3, h5, thi, valid = sim.process_dsp_and_nher(w)
+          assert valid, 'Looseness frame should be valid'
+          payload = sim.pack_12byte_payload(1234, thi, fault, conf, h3, h5, dt)
+          assert len(payload) == 24, 'Hex payload must be 24 chars (12 bytes)'
+          print('Simulator DSP + Codec Verified successfully!')
+          "
