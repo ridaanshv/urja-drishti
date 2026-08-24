@@ -9,12 +9,15 @@ import {
 } from "recharts";
 import { ArrowLeft, Activity, Thermometer, AlertTriangle, Clock, CheckCircle } from "lucide-react";
 
+import { DELHI_TRANSFORMERS } from "@/data/delhiTransformers";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 interface TransformerData {
   transformer: {
     id: number;
     device_id: number;
+    name?: string;
     rating_kva: number;
     qr_key: string;
     latitude: number;
@@ -56,10 +59,63 @@ export default function TransformerDetailPage() {
 
   useEffect(() => {
     if (!id) return;
+
+    // Check if ID matches a Delhi transformer
+    const numericId = parseInt(id);
+    const delhiMatch = DELHI_TRANSFORMERS.find(
+      (d) => d.id === numericId || d.device_id === numericId
+    );
+
     fetch(`${API_URL}/api/transformers/${id}`)
-      .then(res => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Not in DB");
+        return res.json();
+      })
       .then(setData)
-      .catch(console.error)
+      .catch(() => {
+        if (delhiMatch) {
+          // Generate 24-hour historical synthetic trend for Delhi DTR
+          const historicalTelemetry = Array.from({ length: 24 }).map((_, idx) => {
+            const time = new Date(Date.now() - (23 - idx) * 3600000).toISOString();
+            const noise = (Math.random() - 0.5) * 4;
+            return {
+              time,
+              thi_score: Math.max(10, Math.min(100, Math.round(delhiMatch.thi_score + noise))),
+              fault_code: delhiMatch.fault_code,
+              confidence: delhiMatch.confidence,
+              h3_ratio: Math.max(0.05, delhiMatch.h3_ratio + (Math.random() - 0.5) * 0.05),
+              h5_ratio: Math.max(0.05, delhiMatch.h5_ratio + (Math.random() - 0.5) * 0.05),
+              delta_t_celsius: Math.max(5, delhiMatch.delta_t_celsius + (Math.random() - 0.5) * 2),
+            };
+          });
+
+          setData({
+            transformer: {
+              id: delhiMatch.id,
+              device_id: delhiMatch.device_id,
+              name: delhiMatch.name,
+              rating_kva: delhiMatch.rating_kva,
+              qr_key: delhiMatch.qr_key,
+              latitude: delhiMatch.latitude,
+              longitude: delhiMatch.longitude,
+            },
+            telemetry: historicalTelemetry,
+            tickets:
+              delhiMatch.thi_score < 75
+                ? [
+                    {
+                      id: "TKT-DELHI-001",
+                      status: "DISPATCHED",
+                      priority: delhiMatch.thi_score < 45 ? "CRITICAL" : "AMBER",
+                      description: `${delhiMatch.fault_label} — ${delhiMatch.sop_action}`,
+                      created_at: new Date(Date.now() - 3600000).toISOString(),
+                      resolved_at: null,
+                    },
+                  ]
+                : [],
+          });
+        }
+      })
       .finally(() => setLoading(false));
   }, [id]);
 

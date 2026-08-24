@@ -36,19 +36,20 @@ export function useLiveTelemetry(url: string): WebSocketData {
           setTickets((prev) => [data, ...prev].slice(0, 50));
         }
       } catch (err) {
-        console.error("[WS] Parse error:", err);
+        console.warn("[WS] Telemetry payload parse warning:", err);
       }
     };
 
     ws.onclose = () => {
       setConnected(false);
-      console.log("[WS] Disconnected. Reconnecting in 3s...");
-      reconnectTimeoutRef.current = setTimeout(connect, 3000);
+      reconnectTimeoutRef.current = setTimeout(connect, 4000);
     };
 
-    ws.onerror = (err) => {
-      console.error("[WS] Error:", err);
-      ws.close();
+    ws.onerror = () => {
+      // Backend may be offline or starting up; close socket to trigger reconnect timeout
+      try {
+        ws.close();
+      } catch {}
     };
   }, [url]);
 

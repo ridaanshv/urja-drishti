@@ -13,16 +13,34 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Mapbox popup overrides for dark theme */
-.mapboxgl-popup-content {
-  background: transparent !important;
+/* Mapbox & Leaflet popup/tooltip overrides for dark theme */
+.mapboxgl-popup-content, .leaflet-popup-content-wrapper {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #334155 !important;
   padding: 0 !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
-  border-radius: 8px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7) !important;
+  border-radius: 12px !important;
 }
 
-.mapboxgl-popup-tip {
-  border-top-color: #1e293b !important;
+.mapboxgl-popup-tip, .leaflet-popup-tip {
+  background: #0f172a !important;
+  border-top-color: #334155 !important;
+}
+
+.delhi-feeder-tooltip, .delhi-marker-tooltip {
+  background: #0f172ae6 !important;
+  color: #f1f5f9 !important;
+  border: 1px solid #334155 !important;
+  border-radius: 8px !important;
+  padding: 6px 10px !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5) !important;
+}
+.leaflet-tooltip-top:before {
+  border-top-color: #334155 !important;
+}
+.leaflet-tooltip-bottom:before {
+  border-bottom-color: #334155 !important;
 }
 
 /* Critical marker pulse animation */

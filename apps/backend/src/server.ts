@@ -7,6 +7,7 @@ import { transformerRoutes } from "./routes/transformers";
 import { telemetryRoutes } from "./routes/telemetry";
 import { ticketRoutes } from "./routes/tickets";
 import { authRoutes } from "./routes/auth";
+import { aiRoutes } from "./routes/ai";
 import { redis } from "./db";
 
 // Extend Fastify types for JWT authentication
@@ -38,6 +39,7 @@ fastify.register(authRoutes);
 fastify.register(transformerRoutes);
 fastify.register(telemetryRoutes);
 fastify.register(ticketRoutes);
+fastify.register(aiRoutes);
 
 // --- Health Check ---
 fastify.get("/api/health", async () => {
